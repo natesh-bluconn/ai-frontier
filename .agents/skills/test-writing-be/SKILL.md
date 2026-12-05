@@ -1,307 +1,133 @@
 ---
 name: test-writing-be
 description: >
-  Backend test writing skill for the Bluconn NestJS + Prisma codebase.
-  Use this skill when writing, reviewing, or improving Jest tests —
-  service unit tests, per-endpoint HTTP tests (both in test/), and
-  module-level E2E tests (in test-e2e/).
+  Test writing for the AI Frontier NestJS 12 (ESM) + Prisma codebase using Vitest and
+  Supertest. Use when writing, reviewing, or improving unit tests (services, processors,
+  collectors, LLM-agent code) or E2E tests (admin/public HTTP APIs, editorial workflow),
+  including fixtures for RSS feeds, HTML pages and LLM responses.
 ---
 
-# Backend Test Writing — Jest + NestJS (Bluconn Codebase)
+# Backend Test Writing — Vitest + NestJS
 
-## Core Philosophy
+## Philosophy
 
-- Test **behavior**, not implementation. Tests must survive internal refactors.
-- Follow **Arrange-Act-Assert (AAA)** — three clearly separated phases.
-- Name variables: `inputX`, `mockX`, `actualX`, `expectedX`.
-- Mock only at boundaries: DB, external services (WhatsApp, Cognito, SES, LLM, OpenAI, FaceRecognition). Never mock own modules.
-- **E2E tests are the primary test type** — most tests use `TestContext`.
+- Test **behaviour**, not implementation; tests must survive refactors.
+- **AAA** (Arrange, Act, Assert), with names `inputX`, `mockX`, `actualX`, `expectedX`.
+- Mock **only at boundaries**: `LLM_CLIENT`, the HTTP fetcher, BullMQ queues, the clock. Never mock the code under test.
+- **Deterministic:** no real network, no real LLM, no real time (`vi.useFakeTimers()` / injected clock).
 
-## Test Directory Structure
+## Where Tests Go
 
-```
-test/                           ← Service tests + per-endpoint HTTP tests + support
-  [name]/
-    [name].service.spec.ts      ← Service unit test (mock deps, @nestjs/testing)
-    get.spec.ts                 ← HTTP test for GET /[resource]
-    post.spec.ts                ← HTTP test for POST /[resource]
-    patch.spec.ts               ← HTTP test for PATCH /[resource]/:id
-    delete.spec.ts              ← HTTP test for DELETE /[resource]/:id
-    [sub-endpoint]/             ← Nested route tests
-      get.spec.ts
-      post.spec.ts
-  support/
-    test-context.ts             ← TestContext factory (core infrastructure)
-    prisma-transactional-client.ts  ← Transaction rollback isolation
-    test-data-generator.ts      ← Reusable test data factories
-    mocks/                      ← Mock external services
-    helper/                     ← 30+ module-specific HTTP helpers
-test-e2e/                       ← Module-level E2E tests (broader scope)
-  [module]/
-    [module].spec.ts            ← Full module E2E test (beforeAll, shared context)
-```
+| Kind  | Location                                 | Config                  | Command            |
+| ----- | ---------------------------------------- | ----------------------- | ------------------ |
+| Unit  | `src/**/x.service.spec.ts` (next to source) | `vitest.config.ts`      | `npm run test`     |
+| E2E   | `test/<module>/<module>.e2e-spec.ts`     | `vitest.config.e2e.ts`  | `npm run test:e2e` |
+| Fixtures | `test/fixtures/{rss,html,llm/<agent>}/…` | —                       | —                  |
 
-## Running Tests
+Globals are on (`describe`, `it`, `expect`, `vi`). ESM: relative imports end in `.js`.
 
-```bash
-npm test            # Only src/**/*.spec.ts (rarely used — co-located unit tests)
-npm run test:e2e    # All tests in test/ + test-e2e/
-npm run test:cov    # Unit tests with coverage
-```
-
-## TestContext — The Core E2E Pattern
-
-Every E2E test uses `createTestContext()` which:
-
-1. Creates a **transactional Prisma client** (all DB writes roll back at teardown)
-2. Boots a full NestJS app with `AppModule`
-3. Overrides external service providers with mocks
-4. Initializes 30+ module helper classes
-5. Returns a `TestContext` with `app`, `server`, `prisma`, helpers, and `tearDown()`
-
-### Mocked External Services (always overridden)
-
-| Provider                 | Mock class                   | Behavior                                    |
-| ------------------------ | ---------------------------- | ------------------------------------------- |
-| `PrismaService`          | Transaction proxy            | Rollback-based isolation                    |
-| `WhatsappService`        | `MockWhatsappService`        | No-op messaging                             |
-| `CognitoService`         | `MockCognitoService`         | Returns `{ UserSub: 'dummy-user-sub-...' }` |
-| `WhatsAppRemoteService`  | `MockWhatsAppRemoteService`  | Returns mock URLs, 200 status               |
-| `SESService`             | `MockSESService`             | No-op email                                 |
-| `LLMService`             | `MockLLMService`             | Configurable: `setReturnNull()`             |
-| `OpenAiService`          | `MockOpenAiService`          | Returns mock embeddings                     |
-| `FaceRecognitionService` | `MockFaceRecognitionService` | Mock encodings                              |
-
-## Non-Negotiable Rules
-
-1. **AAA pattern** — Arrange, Act, Assert. Blank line between phases.
-2. Variable naming: `inputX`, `mockX`, `actualX`, `expectedX`.
-3. `afterEach(() => jest.clearAllMocks())` in unit tests.
-4. `jest.clearAllMocks()` + `jest.clearAllTimers()` + `tc.tearDown()` in E2E `afterAll`.
-5. Mock only at boundaries. **Never mock own services.**
-6. Cover: happy path (201/200), validation errors (400), not-found (404), auth errors (403), empty results.
-7. No DB queries inside loops in test helpers.
-8. **E2E:** Always use `createTestContext()`.
-9. **E2E:** Always call `tc.tearDown()` in `afterAll` with 30s timeout.
-10. No `console.log` in test files.
-11. Test names: `it('should return 400 status code if request body is empty')`.
-12. **Auth:** Use `tc.authHelper.getToken(email)` or `tc.authHelper.getAdminToken(email)`.
-13. **URLs:** Multi-tenant: `/accounts/:accountId/[resource]`.
-14. **Timeouts:** `}, 30000);` on `beforeAll` and `afterAll`.
-
-## Template 1 — Service Unit Test
+## Unit Test Template
 
 ```typescript
-// test/[name]/[name].service.spec.ts
-import { Test, type TestingModule } from "@nestjs/testing";
-import { NotFoundException } from "@nestjs/common";
-import { [Name]Service } from "./[name].service";
-import { [Name]Repository } from "./[name].repository";
+import { Test } from '@nestjs/testing';
+import { ClassificationService } from './classification.service.js';
+import { LLM_CLIENT, type LlmClient } from '../../common/llm/llm.types.js';
+import { ProcessedArticlesRepository } from '../processed-articles/processed-articles.repository.js';
+import validClassification from '../../../test/fixtures/llm/classify/valid.json' with { type: 'json' };
 
-describe("[Name]Service", () => {
-  let service: [Name]Service;
-  const mock[Name]Repository = {
-    findAll: jest.fn(),
-    findById: jest.fn(),
-    create: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  };
+describe('ClassificationService', () => {
+  let service: ClassificationService;
+  const mockLlm = { generateStructured: vi.fn() } satisfies LlmClient;
+  const mockRepository = { findRawById: vi.fn(), saveClassification: vi.fn(), markFailed: vi.fn() };
 
   beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+    vi.clearAllMocks();
+    const moduleRef = await Test.createTestingModule({
       providers: [
-        [Name]Service,
-        { provide: [Name]Repository, useValue: mock[Name]Repository },
+        ClassificationService,
+        { provide: LLM_CLIENT, useValue: mockLlm },
+        { provide: ProcessedArticlesRepository, useValue: mockRepository },
       ],
     }).compile();
-    service = module.get<[Name]Service>([Name]Service);
+    service = moduleRef.get(ClassificationService);
   });
 
-  afterEach(() => jest.clearAllMocks());
-
-  describe("findOne", () => {
-    it("returns domain object when record exists", async () => {
-      // Arrange
-      const inputId = "record-123";
-      const expected[Name] = { id: inputId, name: "Test" };
-      mock[Name]Repository.findById.mockResolvedValue(expected[Name]);
-
-      // Act
-      const actualResult = await service.findOne(inputId);
-
-      // Assert
-      expect(actualResult).toEqual(expected[Name]);
-    });
-
-    it("throws NotFoundException when record does not exist", async () => {
-      // Arrange
-      const inputId = "nonexistent-id";
-      mock[Name]Repository.findById.mockResolvedValue(null);
-
-      // Act + Assert
-      await expect(service.findOne(inputId)).rejects.toThrow(NotFoundException);
-    });
-  });
-});
-```
-
-## Template 2 — Per-Endpoint HTTP Test
-
-```typescript
-// test/[name]/get.spec.ts  (or post.spec.ts, patch.spec.ts, delete.spec.ts)
-import { HttpStatus } from "@nestjs/common";
-import supertest from "supertest";
-import { createTestContext, type TestContext } from "test/support/test-context";
-
-describe("GET /accounts/:accountId/[resources]", () => {
-  let tc: TestContext;
-  let accountId: string;
-  let token: string;
-
-  beforeEach(async () => {
-    tc = await createTestContext();
-    const account = await tc.accountHelper.createAccount({});
-    accountId = account.id;
-    token = tc.authHelper.getToken(account.userEmail);
-  });
-
-  afterEach(async () => {
-    jest.clearAllMocks();
-    jest.clearAllTimers();
-    await tc.tearDown();
-  }, 30000);
-
-  it("should return 200 with list of [resources]", async () => {
+  it('stores weighted importance computed in code, not by the model', async () => {
     // Arrange
-    await tc.[module]Helper.create[Resource](token, accountId, { name: "Item 1" });
+    mockRepository.findRawById.mockResolvedValue(inputRawArticle);
+    mockLlm.generateStructured.mockResolvedValue({ output: validClassification, model: 'test-model', usage: ZERO_USAGE });
 
     // Act
-    const response = await supertest(tc.server)
-      .get(`/accounts/${accountId}/[resources]`)
-      .set("Authorization", `Bearer ${token}`);
+    await service.classify({ rawArticleId: inputRawArticle.id });
 
     // Assert
-    expect(response.statusCode).toBe(HttpStatus.OK);
-    expect(response.body.data).toHaveLength(1);
-  });
-
-  it("should return 403 FORBIDDEN with invalid token", async () => {
-    const response = await supertest(tc.server)
-      .get(`/accounts/${accountId}/[resources]`)
-      .set("Authorization", "Bearer invalid-token");
-
-    expect(response.statusCode).toBe(HttpStatus.FORBIDDEN);
+    expect(mockRepository.saveClassification).toHaveBeenCalledWith(
+      expect.objectContaining({ importanceScore: 8.1, llmModel: 'test-model' }),
+    );
   });
 });
 ```
 
-## Template 3 — Module-Level E2E Test
+## What Every Pipeline Area Must Cover
+
+| Area              | Required cases                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| Collectors        | parses fixture feed/HTML; normalizes URLs; skips duplicates; one bad item doesn't fail the batch; robots-disallowed path is skipped; HTTP 5xx → throws (so BullMQ retries) |
+| Dedupe            | same normalized URL; same content hash; different articles that share a title prefix stay separate |
+| LLM agents        | valid output; schema-invalid → one retry → `FAILED`; citation to an unknown source → rejected; injection fixture → `suspectedInjection` flagged, not auto-advanced |
+| Importance score  | weights from PRD §16; source reliability derived from level, not the LLM; rounding                 |
+| Editorial         | each allowed status transition; each disallowed one → 409; publish without a source → 422; history row written |
+| Scheduler         | only due sources enqueued; deterministic `jobId`; inactive sources skipped                          |
+
+## E2E Template
 
 ```typescript
-// test-e2e/[module]/[module].spec.ts
-import { HttpStatus } from "@nestjs/common";
-import supertest from "supertest";
-import { createTestContext, type TestContext } from "test/support/test-context";
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../../src/app.module.js';
+import { LLM_CLIENT } from '../../src/common/llm/llm.types.js';
 
-describe("[MODULE] MODULE TEST CASES", () => {
-  let tc: TestContext;
-  let accountId: string;
-  let token: string;
+describe('Editorial (e2e)', () => {
+  let app: INestApplication<App>;
 
   beforeAll(async () => {
-    tc = await createTestContext();
-    const account = await tc.accountHelper.createAccount({});
-    accountId = account.id;
-    token = tc.authHelper.getToken(account.userEmail);
-  }, 30000);
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(LLM_CLIENT)
+      .useValue({ generateStructured: vi.fn() })
+      .compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  }, 30_000);
 
   afterAll(async () => {
-    jest.clearAllTimers();
-    jest.clearAllMocks();
-    await tc.tearDown();
-  }, 30000);
+    await app.close();
+  });
 
-  describe("Create [Resource]", () => {
-    it("should return 400 status code if request body is empty", async () => {
-      const response = await supertest(tc.server)
-        .post(`/accounts/${accountId}/[resources]`)
-        .set("Authorization", `Bearer ${token}`)
-        .send({});
+  it('rejects publish from a non-editor with 403', async () => {
+    const actual = await request(app.getHttpServer())
+      .post(`/admin/articles/${articleId}/approve`)
+      .set('Authorization', `Bearer ${readerToken}`);
 
-      expect(response.body.statusCode).toBe(HttpStatus.BAD_REQUEST);
-    });
+    expect(actual.status).toBe(403);
+  });
 
-    it("should create a <resource> if request body is correct", async () => {
-      const response = await tc.<module>Helper.create<Resource>(token, accountId, {
-        name: "Test Resource",
-      });
-      expect(response.statusCode).toBe(HttpStatus.CREATED);
-    });
+  it('public feed never returns unpublished articles', async () => {
+    const actual = await request(app.getHttpServer()).get('/public/articles');
 
-    it("should return 404 NOT_FOUND with invalid account ID", async () => {
-      const response = await tc.<module>Helper.create<Resource>(token, "invalid-accountId", {
-        name: "Test",
-      });
-      expect(response.statusCode).toBe(HttpStatus.NOT_FOUND);
-    });
-
-    it("should return 403 FORBIDDEN with invalid token", async () => {
-      const response = await tc.<module>Helper.create<Resource>("invalid-token", accountId, {
-        name: "Test",
-      });
-      expect(response.statusCode).toBe(HttpStatus.FORBIDDEN);
-    });
+    expect(actual.body.data.every((a: { editorialStatus: string }) => a.editorialStatus === 'PUBLISHED')).toBe(true);
   });
 });
 ```
 
-## HTTP Helper Template (`test/support/helper/`)
+- E2E uses a dedicated Postgres test database (`DATABASE_URL` from `.env.test`). Truncate tables between files and seed only what each test needs.
+- Queues in E2E: override them with an in-memory fake, or run workers inline. Never depend on timing.
 
-```typescript
-// test/support/helper/<module>_helper.ts
-import { type Server } from "node:http";
-import supertest from "supertest";
+## Checklist
 
-export class <Module>Helper {
-  constructor(private readonly server: Server) {}
-
-  async create<Resource>(
-    token: string,
-    accountId: string,
-    data: { name?: string },
-  ): Promise<{ id: string; statusCode: number; <resource>: Record<string, unknown> }> {
-    const requestBody = { name: data.name ?? `test-<resource>-${Date.now()}` };
-
-    const response = await supertest(this.server)
-      .post(`/accounts/${accountId}/<resources>`)
-      .set("Authorization", `Bearer ${token}`)
-      .send(requestBody);
-
-    return { id: response.body.id, statusCode: response.statusCode, <resource>: response.body };
-  }
-
-  async getAll<Resources>(accountId: string, token: string, filters: Record<string, unknown>) {
-    const response = await supertest(this.server)
-      .get(`/accounts/${accountId}/<resources>`)
-      .set("Authorization", `Bearer ${token}`)
-      .query(filters);
-    return { statusCode: response.statusCode, data: response.body.data };
-  }
-
-  async update<Resource>(token: string, accountId: string, resourceId: string, data: Record<string, unknown>) {
-    const response = await supertest(this.server)
-      .patch(`/accounts/${accountId}/<resources>/${resourceId}`)
-      .set("Authorization", `Bearer ${token}`)
-      .send(data);
-    return { statusCode: response.statusCode, <resource>: response.body };
-  }
-
-  async delete<Resource>(token: string, accountId: string, resourceId: string) {
-    const result = await supertest(this.server)
-      .delete(`/accounts/${accountId}/<resources>/${resourceId}`)
-      .set("Authorization", `Bearer ${token}`);
-    return { statusCode: result.statusCode, response: result.body };
-  }
-}
-```
+- [ ] AAA structure, descriptive `it('…')` describing behaviour
+- [ ] `vi.clearAllMocks()` in `beforeEach`
+- [ ] No real LLM, HTTP or clock
+- [ ] Happy path + validation error + not found + auth (403) + edge cases
+- [ ] Editorial-integrity paths tested whenever the code touches publishing

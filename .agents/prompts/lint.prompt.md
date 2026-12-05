@@ -1,5 +1,5 @@
 ---
-description: Run ESLint and TypeScript type checker and fix issues
+description: Run oxlint and the TypeScript type checker and fix issues
 agent: feature-dev-be
 ---
 
@@ -7,27 +7,17 @@ agent: feature-dev-be
 
 Run lint and type checks: **${input:target:Files or 'all' for whole project}**
 
+## Commands
+
+```bash
+npm run lint                                   # whole project (oxlint --type-aware src/ test/)
+npx oxlint --type-aware --fix <file...>        # specific files
+npx tsc -p tsconfig.json --noEmit              # type check
+npx prettier --check "src/**/*.ts" "test/**/*.ts"
+```
+
 ## Steps
 
-1. If specific files are mentioned, run lint and typecheck on those files only.
-2. If no files specified, run on the whole project.
-
-### Lint
-
-```bash
-npx eslint "{src,apps,libs,test}/**/*.ts" --fix
-```
-
-### Type Check
-
-```bash
-tsc -p ./tsconfig.json --noEmit
-```
-
-1. For each error found:
-
-   - Show the file, line, and error message
-   - Fix the error following codebase conventions
-   - Re-run to verify the fix
-
-1. Continue until all errors are resolved or report any that can't be auto-fixed.
+1. Run on the given files, or on the whole project if none were given.
+2. For each error, show file:line and the message, fix it following `coding-standards-be`, and re-run.
+3. Continue until clean, or report what cannot be fixed automatically and why.

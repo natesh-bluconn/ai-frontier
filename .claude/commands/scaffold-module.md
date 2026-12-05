@@ -1,8 +1,10 @@
 ---
-description: Scaffold a complete new NestJS module with full structure
+description: Scaffold a complete new NestJS module (controller, service, repository, Zod schemas)
 agent: feature-dev-be
 disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/scaffold-module.prompt.md}}
+Follow the instructions in @.agents/prompts/scaffold-module.prompt.md
+
+Target / arguments: $ARGUMENTS

@@ -4,4 +4,6 @@ disable-model-invocation: false
 context: main
 ---
 
-{{file:../../.agents/prompts/explain.prompt.md}}
+Follow the instructions in @.agents/prompts/explain.prompt.md
+
+Target / arguments: $ARGUMENTS

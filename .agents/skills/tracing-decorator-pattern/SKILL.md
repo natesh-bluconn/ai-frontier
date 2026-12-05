@@ -1,7 +1,7 @@
 ---
 name: tracing-decorator-pattern
 description: >
-  Guidance for adding OpenTelemetry tracing to NestJS methods in the Bluconn
+  Guidance for adding OpenTelemetry tracing to NestJS methods in the AI Frontier
   codebase with minimal diff noise. Use this skill when instrumenting an
   existing method with a span — prefer the `@Trace` method decorator over the
   `runInSpan` callback wrapper so the method body is not re-indented and the
@@ -52,7 +52,7 @@ Use this skill if any of these are true:
 ```ts
 @Trace({
   name: "span.name" | (args) => `span.${(args[0] as Foo).type}`,
-  tracer: "bluconn.<module>",
+  tracer: "ai-frontier.<module>",
   attributes?: (args: readonly unknown[]) => Attributes,
   swallowErrors?: boolean, // default false — re-throw after recording
   rootContext?: boolean,   // default false — start under current active span
@@ -91,7 +91,7 @@ async perform(data: JobData): Promise<string> {
     return await runInSpan(
       {
         name: "job.do-thing",
-        tracer: "bluconn.jobs",
+        tracer: "ai-frontier.collection",
         attributes: { "foo.id": foo.id, "bar.kind": bar.kind },
       },
       async () => {
@@ -109,7 +109,7 @@ Convert to:
 ```ts
 @Trace({
   name: "job.do-thing",
-  tracer: "bluconn.jobs",
+  tracer: "ai-frontier.collection",
   attributes: (args) => {
     const data = args[0] as JobData;
     return {
@@ -136,7 +136,7 @@ async perform(data: JobData): Promise<string> {
    if used).
 2. **Add a tracer name constant** if the file does not already have one:
    ```ts
-   private static readonly TRACER_NAME = "bluconn.<module>";
+   private static readonly TRACER_NAME = "ai-frontier.<module>";
    ```
    Use it via `tracer: ClassName.TRACER_NAME` so the literal lives in one
    place.
@@ -149,8 +149,8 @@ async perform(data: JobData): Promise<string> {
    `async () => { ... }`. Keep the original `try`/`catch`/`finally`.
 6. **Verify.** Run, in order:
    - `get_errors` on the file (TS check).
-   - `npx eslint --fix <file>`.
-   - `npm run typecheck`.
+   - `npx oxlint --type-aware --fix <file>`.
+   - `npx tsc -p tsconfig.json --noEmit`.
    - `git diff <base> -- <file> --shortstat` — expect a large reduction
      (e.g. 187/130 → ~40/8 on a single method).
 
@@ -178,16 +178,20 @@ const result = await runInSpan({ name: "db.findUsers", tracer: ClassName.TRACER_
 );
 ```
 
-## Existing references in the codebase
+## Where this applies in AI Frontier
 
-- `src/common/tracing/trace.decorator.ts` — `Trace`, `runInSpan`,
-  `setActiveSpanAttributes`, `addActiveSpanEvent` source.
-- `src/modules/agent/services/flowTracking.service.ts` (`@Trace` on
-  `update(...)`) — example of a typed `attributes` function.
-- `src/modules/agent/jobs/custom-workflow-execution.job.ts` — both `@Trace`
-  patterns: constant span name (`perform`) and dynamic span name
-  (`executeNodeWithLogging`), plus in-body `setActiveSpanAttributes` for
-  attributes that need `this`.
+The helpers do not exist yet. Create `src/common/tracing/trace.decorator.ts`
+(`Trace`, `runInSpan`, `setActiveSpanAttributes`, `addActiveSpanEvent`) when
+tracing is first added. Then use them for:
+
+- BullMQ processors (`collection.processor.ts`, `classification.processor.ts`, …):
+  one `@Trace` on `process(job)` with `source.id` / `article.id` / `job.id`
+  attributes.
+- LLM calls in `src/common/llm/`: span per call with `llm.task`, `llm.model`,
+  `llm.input_tokens`, `llm.output_tokens`. **Never** put article text or
+  prompts in span attributes.
+- Collectors: a `runInSpan` around each outbound fetch, with `http.host` and
+  status code.
 
 ## Anti-patterns to flag in review
 
@@ -210,6 +214,6 @@ const result = await runInSpan({ name: "db.findUsers", tracer: ClassName.TRACER_
 - [ ] Attributes that need instance methods moved to
       `setActiveSpanAttributes(...)` at the top of the body.
 - [ ] Original method body retains its original indentation.
-- [ ] `npm run typecheck` clean.
+- [ ] `npx tsc -p tsconfig.json --noEmit` clean.
 - [ ] Diff shortstat is dominated by additions; deletions are limited to the
       original `runInSpan` block and the import swap.

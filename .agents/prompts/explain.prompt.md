@@ -5,17 +5,17 @@ agent: ask
 
 # Explain Code
 
-Explain how this works: **${input:target:Module, service, or feature to explain}**
+Explain how this works: **${input:target:Module, service, queue or feature to explain}**
 
-## What to cover
+## What to Cover
 
-1. **Purpose** — What does this module/feature do?
-2. **Entry point** — Which controller endpoint(s) trigger the flow?
-3. **Data flow** — Trace the request: controller → service → repository → Prisma → database
-4. **Auth** — What auth decorators are used? Who can access this?
-5. **Key business logic** — What validation, transformations, or side effects happen in the service?
-6. **External integrations** — Does it call WhatsApp, Cognito, SES, S3, or other services?
-7. **Background jobs** — Are there any PgBoss jobs triggered?
-8. **Data model** — What Prisma models are involved and how do they relate?
+1. **Purpose**: which PRD feature / FR id it implements
+2. **Entry point**: HTTP endpoint (`/admin` or `/public`), cron, or BullMQ processor
+3. **Pipeline position**: collect → normalize → classify → dedupe/verify → write → editorial → publish → distribute
+4. **Data flow**: controller/processor → service → repository → Prisma tables
+5. **Statuses**: which `collection_status` / `processing_status` / `editorial_status` transitions happen
+6. **External calls**: LLM tasks (which model tier), HTTP fetching, email
+7. **Queues & retries**: queue names, job ids, attempts/backoff, failure handling
+8. **Integrity safeguards**: where untrusted content, citations and publish permissions are handled
 
-Keep the explanation concise and structured. Use bullet points.
+Be concise and use bullet points. Cite `file:line`.

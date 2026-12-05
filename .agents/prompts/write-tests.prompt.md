@@ -1,18 +1,18 @@
 ---
-description: Write unit or E2E tests for a NestJS service or module
+description: Write Vitest unit or E2E tests for a NestJS service, processor or module
 agent: test-writer-be
 ---
 
 # Write Tests
 
-Write tests for: **${input:target:File or module to test (e.g. src/modules/shift/shift.service.ts)}**
+Write tests for: **${input:target:File or module to test (e.g. src/modules/collection/collection.service.ts)}**
 
 ## Steps
 
-1. Read the source file to understand inputs, outputs, dependencies, and the layer it belongs to.
-2. Determine the test type:
-   - If it's a service → unit test at `test/[name]/[name].service.spec.ts`
-   - If testing HTTP endpoints → E2E test in `test-e2e/[name]/[name].spec.ts`
-3. Follow the AAA pattern (Arrange, Act, Assert) and codebase test conventions.
-4. Cover: happy path, validation errors, not-found, auth errors, empty results.
-5. After writing, run ESLint and type checker to verify.
+1. Read the source to understand its inputs, outputs, dependencies and layer.
+2. Choose the test type:
+   - service / processor / collector / LLM agent → unit test next to it: `<name>.spec.ts`
+   - HTTP endpoints → `test/<module>/<module>.e2e-spec.ts`
+3. Mock only boundaries (`LLM_CLIENT`, HTTP fetcher, queues, clock) with `vi.fn()`; load fixtures from `test/fixtures/`.
+4. Cover: happy path, validation, not found, auth 403, edge cases, retry/failure semantics, and the integrity cases whenever processing or publishing is involved.
+5. Run `npm run test` (or `npm run test:e2e`) and `npm run lint`.
