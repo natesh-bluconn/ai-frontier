@@ -1,24 +1,23 @@
 ---
-description: Review backend code against NestJS conventions
+description: Review backend code against AI Frontier conventions
 agent: code-review-be
 ---
 
 # Review Backend Code
 
-Review the following: **${input:target:File or module to review}**
+Review: **${input:target:File, module or diff to review}**
 
-Check all of these systematically:
+Check, in this order:
 
-1. **Architecture** — correct layer responsibilities (controller/service/repository)
-2. **Auth** — auth decorator on every endpoint
-3. **Routes** — multi-tenant URL pattern `/accounts/:accountId/[resource]s`
-4. **TypeScript** — no `any`, no enums, interfaces preferred, no magic strings
-5. **Pagination** — cursor-based, using `decodeCursor()` / `buildPaginationLinksAndData()`
-6. **DTOs** — class-validator, Swagger, definite assignment (`!:`)
-7. **JSON:API** — response shape `{ data, links, meta }`
-8. **Prisma** — no DB queries in loops, PrismaModule imported
-9. **Security** — no secrets, no console.log, logger used
-10. **Tests** (if test file) — AAA pattern, TestContext, `tc.tearDown()`
+1. **Editorial integrity**: no auto-publish; untrusted article text kept out of instructions; LLM output Zod-validated; citations checked; `article_sources` kept; `/public` returns published content only
+2. **Architecture**: thin controllers/processors; crons only enqueue (with a lock); ids in job payloads; no vendor LLM SDK outside `common/llm/providers`
+3. **Pipeline reliability**: idempotent jobs, retries/backoff, `FAILED` recorded, failures isolated, dedupe before LLM
+4. **Collection ethics**: robots.txt, rate limits, timeouts, no paywall bypass
+5. **TypeScript**: `.js` imports, no `any`/`as`/`!`/enums, explicit return types
+6. **API**: `@Roles`/`@Public`, Zod validation, cursor pagination, correct status codes
+7. **Prisma**: no queries in loops, transactions for editorial changes, safe migrations
+8. **Security**: no secrets, no `console.log`, no article bodies/prompts in logs
+9. **Tests** (if present): Vitest, no real LLM/network, integrity cases covered
 
-Output findings by severity: 🔴 CRITICAL, 🟠 MAJOR, 🟡 MINOR, 💡 SUGGESTION.
-End with verdict: ✅ Approve, 🔁 Request Changes, or ⛔ Reject.
+Output findings by severity: 🔴 CRITICAL, 🟠 MAJOR, 🟡 MINOR, 💡 SUGGESTION, each with `file:line`.
+End with a verdict: ✅ Approve, 🔁 Request Changes, or ⛔ Reject.

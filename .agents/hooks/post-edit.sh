@@ -15,9 +15,9 @@ filepath=$(cat | jq -r '.tool_input.file_path // .tool_input.filePath // empty')
 if [ -n "$filepath" ] && echo "$filepath" | grep -qE '\.ts$'; then
   echo "🔧 Running post-edit hooks on: $filepath"
   
-  # Run ESLint with auto-fix
-  npx eslint --fix "$filepath" 2>&1 | tail -5
+  # Run oxlint (type-aware) with auto-fix
+  npx oxlint --type-aware --fix "$filepath" 2>&1 | tail -5
   
   # Optional: Type check (commented out by default for performance)
-  # tsc -p ./tsconfig.json --noEmit 2>&1 | head -30
+  # npx tsc -p ./tsconfig.json --noEmit 2>&1 | head -30
 fi

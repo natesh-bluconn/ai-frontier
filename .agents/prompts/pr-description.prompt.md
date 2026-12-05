@@ -18,15 +18,20 @@ Generate a pull request description for the current changes.
 ```markdown
 ## Title suggestion
 
-<change type> : <LINEAR ID if known> : <Description>
+<change type>: <Description>
 
 ## Description
 
-- <bullet points describing what changed and why>
+- <bullet points describing what changed and why; link the PRD section / FR id>
+
+## Pipeline Impact
+
+- Stage(s): <collect / normalize / classify / dedupe-verify / write / editorial / publish / distribute / public>
+- Migrations: <yes/no> · New env vars: <…> · New queues/crons: <…>
 
 ## Type of Change
 
-(Select the most appropriate type of change and reflect it in the title, e.g., `fix: <LINEAR ID> : <Description>`. Remove any categories that don't apply.)
+(Select the most appropriate type of change and reflect it in the title, e.g., `fix: <Description>`. Remove any categories that don't apply.)
 
 - [ ] **feat** (A new feature)
 - [ ] **fix** (A bug fix)
@@ -49,12 +54,16 @@ Generate a pull request description for the current changes.
 - [ ] I have ensured that my PR does not include any console logs, and I have used a logger where necessary.
 - [ ] I have verified that there are no database calls inside loops.
 - [ ] I have ensured business logic is not implemented in the repository layer; it belongs in the service layer. The repository layer is exclusively for database operations.
-- [ ] I have avoided placing business logic in common modules (e.g., WhatsApp/AWS). These modules are used only for external services, while business logic remains within our modules.
+- [ ] I have avoided placing business logic in common modules (e.g., `common/llm`, `common/fetch`) or BullMQ processors.
+- [ ] No code path publishes automatically; publishing remains an editor action.
+- [ ] Collected article text is treated as untrusted input in LLM prompts, and LLM output is Zod-validated.
+- [ ] Every generated article keeps its original source link(s).
+- [ ] Jobs are idempotent and retry safely; no real LLM/network calls in tests.
 - [ ] I have performed a `git rebase` or equivalent to avoid merge conflicts in the target branch.
 
 ### Documentation and Communication:
 
-- [ ] I have updated the title of this pull request to follow the format `<Change type> : <Description>`.
+- [ ] I have updated the title of this pull request to follow the format `<change type>: <Description>`.
 - [ ] I have included a Loom/Screencast video demonstrating the functionality of the PR, where applicable.
 
 ### Screenshots/Video of the Feature in Action (if applicable) 📸

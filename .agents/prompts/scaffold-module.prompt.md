@@ -1,27 +1,25 @@
 ---
-description: Scaffold a complete NestJS module with controller, service, repository, DTOs
+description: Scaffold a complete NestJS module with controller, service, repository, schemas
 agent: feature-dev-be
 ---
 
 # Scaffold NestJS Module
 
-Scaffold a complete new NestJS module for the resource: **${input:resourceName:Resource name (e.g. project, invoice)}**
+Scaffold a module for: **${input:resourceName:Resource name in kebab-case (e.g. news-sources, companies, briefings)}**
 
 ## Steps
 
-1. **Read 2-3 existing modules** in `src/modules/` to match the codebase style.
-2. Create all files under `src/modules/<resourceName>/`:
-   - `<resourceName>.module.ts` — imports `PrismaModule`, registers controller, service, repository
-   - `<resourceName>.controller.ts` — multi-tenant routes `/accounts/:accountId/<resourceName>s`, Swagger decorators, auth decorators
-   - `<resourceName>.service.ts` — business logic operating on DOs only, TypeDoc on public methods
-   - `<resourceName>.repository.ts` — Prisma operations via `PrismaService`, returns DOs or null
-   - `<resourceName>.types.ts` — interfaces for DOs, params, cursor types
-   - `dto/create-<resourceName>-body.dto.ts` — class-validator + Swagger, definite assignment (`!:`)
-   - `dto/update-<resourceName>-body.dto.ts`
-   - `dto/get-<resourceName>-query.dto.ts` — cursor pagination params
-3. Include CRUD endpoints: list (GET), get by ID (GET), create (POST), update (PATCH), delete (DELETE).
-4. Use cursor-based pagination from `src/utils/pagination` for the list endpoint.
-5. Add `@AllowAnyAuthenticatedUser()` decorator on the controller class (this is the default — review and replace with `@AllowAdminUser()` for admin-only resources).
-6. Register the module in `app.module.ts`.
-7. If a Prisma model doesn't exist yet, create a schema file at `prisma/schema/<resourceName>.prisma`.
-8. Run ESLint and type checker on all created files to verify.
+1. Read existing modules in `src/modules/` (if any) and the `coding-standards-be` / `news-domain` skills.
+2. Create `src/modules/<name>/`:
+   - `<name>.module.ts`: imports `PrismaModule` (+ `BullModule.registerQueue` / `LlmModule` if needed)
+   - `<name>.controller.ts`: `/admin/<name>` with `@Roles(...)` and/or `/public/<name>` with `@Public()`; Swagger decorators
+   - `<name>.service.ts`: business logic on DOs, guard clauses, NestJS exceptions
+   - `<name>.repository.ts`: Prisma only, `toDO()`, returns `null` when not found
+   - `<name>.schemas.ts`: Zod `create…BodySchema`, `update…BodySchema` (`.partial()`), `get…QuerySchema` (cursor + filters)
+   - `<name>.types.ts`: DO interfaces, params, cursor type
+   - `<name>.processor.ts`: only if the module consumes a queue
+   - `<name>.service.spec.ts`: unit tests
+3. CRUD as appropriate: list (cursor pagination), get by id/slug, create, update (PATCH), delete or deactivate (prefer `is_active = false` for registry data).
+4. Register the module in `src/app.module.ts`. ESM: relative imports end in `.js`.
+5. If a Prisma model is missing, use the `/prisma-model` command, or add `prisma/models/<area>.prisma` following PRD §14 and migrate.
+6. Run `npm run lint`, `npx tsc -p tsconfig.json --noEmit` and `npm run test`.
