@@ -5,4 +5,6 @@ disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/add-agent-stage.prompt.md}}
+Follow the instructions in @.agents/prompts/add-agent-stage.prompt.md
+
+Target / arguments: $ARGUMENTS

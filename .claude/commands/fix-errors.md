@@ -5,4 +5,6 @@ disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/fix-errors.prompt.md}}
+Follow the instructions in @.agents/prompts/fix-errors.prompt.md
+
+Target / arguments: $ARGUMENTS

@@ -5,4 +5,6 @@ disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/lint.prompt.md}}
+Follow the instructions in @.agents/prompts/lint.prompt.md
+
+Target / arguments: $ARGUMENTS

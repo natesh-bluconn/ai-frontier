@@ -5,4 +5,6 @@ disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/review.prompt.md}}
+Follow the instructions in @.agents/prompts/review.prompt.md
+
+Target / arguments: $ARGUMENTS

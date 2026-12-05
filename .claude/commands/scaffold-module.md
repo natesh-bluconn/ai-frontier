@@ -5,4 +5,6 @@ disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/scaffold-module.prompt.md}}
+Follow the instructions in @.agents/prompts/scaffold-module.prompt.md
+
+Target / arguments: $ARGUMENTS

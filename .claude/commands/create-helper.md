@@ -5,4 +5,6 @@ disable-model-invocation: true
 context: fork
 ---
 
-{{file:../../.agents/prompts/create-helper.prompt.md}}
+Follow the instructions in @.agents/prompts/create-helper.prompt.md
+
+Target / arguments: $ARGUMENTS
