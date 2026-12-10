@@ -17,4 +17,6 @@ Before starting any development task, match it against this table and delegate t
 
 After `feature-dev-be` or `pipeline-dev` finishes a change, run `code-review-be` on it before reporting done.
 
-Product spec: `.agents/PRODUCT REQUIREMENTS DOCUMENT - AI Frontier.md`, read the relevant section for any feature work.
+Product spec: `.agents/PRD-AI-Frontier.md`, read the relevant section for any feature work.
+
+API build order and endpoint contracts: `API_ROADMAP.md`. Build in its phase order. When an endpoint is merged, tick it there. If a public response shape changes, add a changelog entry (the frontend depends on it).

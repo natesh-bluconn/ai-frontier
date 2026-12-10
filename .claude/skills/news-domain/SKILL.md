@@ -10,7 +10,7 @@ description: >
 
 # AI Frontier Domain Model
 
-Source of truth: `.agents/PRODUCT REQUIREMENTS DOCUMENT - AI Frontier.md`. Define the constants below **once** in `src/common/domain/` and import them everywhere. Prisma enums are fine for DB columns. TS code uses `const` maps.
+Source of truth: `.agents/PRD-AI-Frontier.md`. Define the constants below **once** in `src/common/domain/` and import them everywhere. Prisma enums are fine for DB columns. TS code uses `const` maps.
 
 ## Pipeline Statuses
 

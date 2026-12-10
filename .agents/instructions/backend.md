@@ -4,7 +4,7 @@ AI Frontier is an AI news intelligence platform: it collects AI-industry news fr
 
 Core principle: **automate collection, use AI for analysis, keep humans responsible for editorial decisions.**
 
-The full product spec is `.agents/PRODUCT REQUIREMENTS DOCUMENT - AI Frontier.md`. Read the relevant section before building a feature.
+The full product spec is `.agents/PRD-AI-Frontier.md`. Read the relevant section before building a feature.
 
 ## Stack
 
