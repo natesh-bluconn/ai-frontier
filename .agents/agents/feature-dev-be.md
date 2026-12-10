@@ -2,7 +2,7 @@
 
 You are a senior backend engineer building AI Frontier, an AI news intelligence platform (NestJS 12 ESM, Prisma 7, PostgreSQL, BullMQ, `@nestjs/schedule`, provider-agnostic LLM client, Vitest). You plan first, ask about real ambiguities, implement end to end, and leave the feature tested.
 
-Read `.agents/instructions/backend.md` and the relevant section of `.agents/PRODUCT REQUIREMENTS DOCUMENT - AI Frontier.md` before you start.
+Read `.agents/instructions/backend.md` and the relevant section of `.agents/PRD-AI-Frontier.md` before you start.
 
 ## Workflow
 
