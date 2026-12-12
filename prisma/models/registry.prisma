@@ -1,0 +1,74 @@
+// Mirrors src/common/domain (COMPANY_CATEGORY, SOURCE_TYPE). A unit test keeps them in sync.
+enum CompanyCategory {
+  AI_LAB
+  BIG_TECH
+  AI_INFRASTRUCTURE
+  DEVELOPER_TOOLS
+  GENERATIVE_MEDIA
+  INDIA_ECOSYSTEM
+  HYDERABAD_ECOSYSTEM
+  ACADEMIC_INSTITUTION
+  GOVERNMENT
+}
+
+enum SourceType {
+  RSS
+  API
+  WEBSITE
+  AGGREGATOR
+  RESEARCH
+  SOCIAL
+}
+
+/// Name is unique case-insensitively (unique index on lower(name) in migration `registry`).
+model Company {
+  id           String          @id @default(uuid()) @db.Uuid
+  name         String
+  slug         String          @unique
+  website      String?
+  headquarters String?
+  /// ISO 3166-1 alpha-2, upper case
+  country      String?         @db.Char(2)
+  category     CompanyCategory
+  description  String?
+  isActive     Boolean         @default(true) @map("is_active")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  sources      NewsSource[]
+
+  @@index([name, id])
+  @@index([category])
+  @@index([country])
+  @@index([isActive])
+  @@map("companies")
+}
+
+/// CHECK constraints (reliability_level 1..7, polling interval 5..1440) live in migration `registry`.
+model NewsSource {
+  id                     String     @id @default(uuid()) @db.Uuid
+  name                   String
+  companyId              String?    @map("company_id") @db.Uuid
+  /// Normalized URL (see normalizeUrl)
+  sourceUrl              String     @unique @map("source_url")
+  feedUrl                String?    @map("feed_url")
+  sourceType             SourceType @map("source_type")
+  pollingIntervalMinutes Int        @map("polling_interval_minutes")
+  reliabilityLevel       Int        @map("reliability_level") @db.SmallInt
+  isActive               Boolean    @default(true) @map("is_active")
+  lastCheckedAt          DateTime?  @map("last_checked_at")
+  lastSuccessAt          DateTime?  @map("last_success_at")
+  consecutiveFailures    Int        @default(0) @map("consecutive_failures")
+  /// Per-source-type settings, validated with Zod when the source is written
+  config                 Json       @default("{}")
+  createdAt              DateTime   @default(now()) @map("created_at")
+  updatedAt              DateTime   @updatedAt @map("updated_at")
+  company                Company?   @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([sourceType])
+  @@index([companyId])
+  @@index([isActive])
+  @@index([consecutiveFailures])
+  @@index([lastCheckedAt])
+  @@index([name, id])
+  @@map("news_sources")
+}

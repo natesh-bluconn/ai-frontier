@@ -3,7 +3,7 @@
 **AI News Intelligence Platform**
 
 **Working Title:** AI Frontier **Product Category:** AI Media, News
-Intelligence & Technology Journalism **Primary Base:** Hyderabad,
+Intelligence & Technology Journalism **Primary NBase:** Hyderabad,
 Telangana, India **Coverage:** Hyderabad, India and Global AI Industry
 **Document Version:** 1.0 **Status:** Initial Product Concept &
 Requirements **Target MVP:** 6 Weeks
@@ -14,7 +14,7 @@ AI Frontier is envisioned as an AI-powered news intelligence and media
 platform that collects, processes, analyzes and publishes the latest
 developments from the global artificial intelligence industry.
 
-The platform will monitor official announcements, company blogs,
+The platform will monitor official announcements , company blogs,
 research papers, developer platforms, startup ecosystems, technology
 publications and other reliable information sources.
 
