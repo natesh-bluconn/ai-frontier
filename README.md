@@ -25,6 +25,10 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Admin user
+
+`npm run db:seed:admin` creates the ADMIN from `ADMIN_EMAIL` / `ADMIN_PASSWORD` and never touches an existing user. `npm run db:seed:admin:reset` (`--reset`) also resets that user's password, re-activates them and revokes all their sessions.
+
 ## Project setup
 
 ```bash

@@ -45,6 +45,22 @@ An article has one **primary** category and may have more secondary ones.
 
 `HYDERABAD`, `INDIA`, `GLOBAL`. An article set to `HYDERABAD` also counts for `INDIA` in filters. Store `country` (ISO 3166-1 alpha-2) separately when it is known.
 
+## Companies
+
+`companies.category` (PRD §7 groups):
+
+| Value | PRD group |
+| ----- | --------- |
+| `AI_LAB` | 7.1 research and model companies |
+| `BIG_TECH` | 7.2 big technology companies |
+| `AI_INFRASTRUCTURE` | 7.3 chips and compute |
+| `DEVELOPER_TOOLS` | 7.4 AI developer tools |
+| `GENERATIVE_MEDIA` | 7.5 image, audio and video AI |
+| `INDIA_ECOSYSTEM` | 7.6 Indian AI startups and companies |
+| `HYDERABAD_ECOSYSTEM` | 7.6 Hyderabad startups and hubs (e.g. T-Hub) |
+| `ACADEMIC_INSTITUTION` | 7.6 universities and research institutes |
+| `GOVERNMENT` | 7.6 government bodies and initiatives |
+
 ## Sources
 
 `source_type`: `RSS`, `API`, `WEBSITE`, `AGGREGATOR`, `RESEARCH` (arXiv, HF, GitHub), `SOCIAL`
@@ -62,6 +78,8 @@ An article has one **primary** category and may have more secondary ones.
 | 7     | Unverified community discussion             |
 
 An item from level 6–7 alone can never be `OFFICIAL`. It is `UNVERIFIED` or `RUMOUR` until a level 1–3 source confirms it.
+
+Source health (derived from `consecutive_failures`, never stored): `NEVER_CHECKED` (no `last_checked_at`, < 3 failures), `HEALTHY` (< 3), `DEGRADED` (3–9), `FAILING` (≥ 10). Thresholds live in `src/common/domain/sources.ts`.
 
 ## Importance Score (PRD §16)
 
